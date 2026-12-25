@@ -18,7 +18,7 @@ See the approved design specification in [`docs/final_system_design.md`](docs/fi
 - [x] **Phase 0: Foundation** — monorepo, Docker Compose, configs, `forex_core` contracts/events/DB/broker protocol, service skeletons, tests
 - [x] **Phase 1: Data, indicators & news blackout** — pure deterministic indicator engine, `market-data-svc`, `news-calendar-svc`, calendar blackout state machine
 - [x] **Phase 2: Risk gate & Paper execution** — exact `Decimal` sizing, correlation caps, 11-rule `DeterministicRiskEngine`, realistic `PaperSimulatorAdapter`, `portfolio-risk-svc`, `execution-svc`, reconciliation & kill-switch
-- [ ] Phase 3: Multi-provider LLM gateway & all 5 agents
+- [x] **Phase 3: Multi-provider LLM & all 5 agents** — Gemini/OpenAI/Anthropic/compat router with repair & fallback, versioned prompts, `cycle-orchestrator-svc`, `agent-analysts-svc`, `PortfolioManagerAgent`, `performance-analyst-svc` + quant metrics
 - [ ] Phase 4: FastAPI REST/WS, Telegram Bot & React Web Dashboard
 - [ ] Phase 5: Historical replay & baseline benchmark
 - [ ] Phase 6: Live broker drivers (`cTrader` → `IBKR` → `MT5 Bridge`)
