@@ -1,12 +1,17 @@
 """Redis 7 Streams event bus wrapper with consumer groups and DLQ support."""
 
-from typing import Any
+from typing import Any, Protocol
 
 from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 
 from forex_core.contracts.enums import EventStream
 from forex_core.contracts.events import EventEnvelope
+
+
+class EventPublisher(Protocol):
+    async def publish(self, stream: EventStream, envelope: EventEnvelope[Any]) -> str: ...
+
 
 STREAM_MAXLEN: dict[EventStream, int | None] = {
     EventStream.MARKET: 50_000,

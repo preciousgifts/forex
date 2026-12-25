@@ -1,10 +1,63 @@
-import asyncio
+"""Entrypoint for market-data-svc."""
 
-from services._worker import run_service_stub
+import asyncio
+import contextlib
+import signal
+
+import structlog
+from redis.asyncio import Redis
+
+from forex_core.config_loader import load_pairs_config, load_risk_config
+from forex_core.db import create_engine, create_session_factory
+from forex_core.events import RedisEventBus
+from forex_core.observability import configure_logging
+from forex_core.settings import Settings
+from services.market_data_svc.providers import SyntheticFeedProvider
+from services.market_data_svc.service import SERVICE_NAME, MarketDataService
+
+
+async def main() -> None:
+    settings = Settings()
+    configure_logging(SERVICE_NAME, settings.log_level)
+    log = structlog.get_logger(SERVICE_NAME)
+
+    pairs_cfg = load_pairs_config(settings.config_dir)
+    risk_cfg = load_risk_config(settings.config_dir)
+    redis = Redis.from_url(settings.redis_url)
+    bus = RedisEventBus(redis)
+    engine = create_engine(settings.database_url)
+    session_factory = create_session_factory(engine)
+
+    provider = SyntheticFeedProvider()
+    service = MarketDataService(
+        provider=provider,
+        publisher=bus,
+        pairs_config=pairs_cfg,
+        risk_config=risk_cfg,
+        session_factory=session_factory,
+    )
+
+    stop_event = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        with contextlib.suppress(NotImplementedError):
+            loop.add_signal_handler(sig, stop_event.set)
+
+    log.info("service_started", pairs=len(pairs_cfg.enabled_pairs()), feed="synthetic")
+    try:
+        while not stop_event.is_set():
+            try:
+                count = await service.run_once()
+                log.info("poll_completed", candles_processed=count)
+            except Exception as exc:
+                log.exception("poll_failed", error=str(exc))
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(stop_event.wait(), timeout=60.0)
+    finally:
+        await redis.aclose()
+        await engine.dispose()
+        log.info("service_stopped")
+
 
 if __name__ == "__main__":
-    asyncio.run(
-        run_service_stub(
-            "market_data_svc", "Phase 1 — OHLCV, live quotes, indicators, candle-close events"
-        )
-    )
+    asyncio.run(main())

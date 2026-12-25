@@ -16,7 +16,7 @@ See the approved design specification in [`docs/final_system_design.md`](docs/fi
 ## Phase Status
 - [x] Design & architecture locked and approved
 - [x] **Phase 0: Foundation** — monorepo, Docker Compose, configs, `forex_core` contracts/events/DB/broker protocol, service skeletons, tests
-- [ ] Phase 1: Data ingestion, indicators & calendar blackout engine
+- [x] **Phase 1: Data, indicators & news blackout** — pure deterministic indicator engine, `market-data-svc`, `news-calendar-svc`, calendar blackout state machine
 - [ ] Phase 2: Deterministic risk gate & Paper Simulator
 - [ ] Phase 3: Multi-provider LLM gateway & all 5 agents
 - [ ] Phase 4: FastAPI REST/WS, Telegram Bot & React Web Dashboard

@@ -7,7 +7,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class EventEnvelope[PayloadT: BaseModel | dict[str, Any]](BaseModel):
+class EventEnvelope[PayloadT: dict[str, Any] | BaseModel](BaseModel):
     """Standard wrapper carried by every message on the event bus."""
 
     model_config = ConfigDict(frozen=True)
