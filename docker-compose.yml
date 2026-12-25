@@ -1,0 +1,109 @@
+name: forex-agents
+
+x-python-service: &python-service
+  build:
+    context: .
+    dockerfile: Dockerfile.service
+  env_file:
+    - path: .env
+      required: false
+  environment: &common-env
+    APP_ENV: ${APP_ENV:-development}
+    AUTONOMY_MODE: ${AUTONOMY_MODE:-paper_auto}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    DEFAULT_ACCOUNT_ID: ${DEFAULT_ACCOUNT_ID:-paper_main}
+    CONFIG_DIR: /app/configs
+    DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://forex:change_me_local_only@postgres:5432/forex_agents}
+    REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+  profiles: ["services"]
+
+services:
+  # ----------------------------------------------------------------
+  # Stateful Infrastructure (starts by default)
+  # ----------------------------------------------------------------
+  postgres:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-forex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
+      POSTGRES_DB: ${POSTGRES_DB:-forex_agents}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forex} -d ${POSTGRES_DB:-forex_agents}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # Microservices (profile: services)
+  # ----------------------------------------------------------------
+  market-data-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.market_data_svc"]
+
+  news-calendar-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.news_calendar_svc"]
+
+  cycle-orchestrator-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.cycle_orchestrator_svc"]
+
+  agent-analysts-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.agent_analysts_svc"]
+
+  portfolio-risk-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.portfolio_risk_svc"]
+
+  execution-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.execution_svc"]
+
+  performance-analyst-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.performance_analyst_svc"]
+
+  api-gateway-svc:
+    <<: *python-service
+    command: ["uvicorn", "services.api_gateway_svc.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  telegram-bot-svc:
+    <<: *python-service
+    command: ["python", "-m", "services.telegram_bot_svc"]
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,27 @@
+# Default Deterministic Risk Configuration
+# All values are bounded by immutable hard ceilings enforced in forex_core/contracts/risk_config.py
+version: "v1.0.0"
+
+risk_per_trade_pct: "0.5"
+max_net_currency_risk_pct: "1.5"
+max_open_positions: 4
+max_positions_per_pair: 1
+max_leverage: "30.0"
+
+daily_drawdown_halt_pct: "-2.0"
+weekly_drawdown_halt_pct: "-5.0"
+
+min_risk_reward_ratio: "1.5"
+max_spread_multiplier: "2.0"
+
+news_blackout_before_min: 30
+news_blackout_after_min: 30
+degraded_news_policy: "skip_trade"
+
+entry_window_start_utc: "07:00"
+entry_window_end_utc: "20:00"
+friday_no_new_entries_utc: "19:00"
+weekend_policy: "hold_with_sl"
+
+max_daily_llm_cost_usd: "10.00"
+approval_ttl_min: 15

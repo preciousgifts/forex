@@ -1,0 +1,98 @@
+# 7 Core Majors — Phase 1 Universe
+# All spread/commission/swap values serve as defaults for PaperSimulatorAdapter.
+primary_timeframe: H4
+context_timeframes:
+  - D1
+  - H1
+
+pairs:
+  - symbol: EUR/USD
+    base: EUR
+    quote: USD
+    pip_size: "0.0001"
+    lot_step: "1000"
+    contract_size: "100000"
+    default_spread_pips: "0.8"
+    max_spread_pips: "2.5"
+    commission_per_lot_usd: "7.0"
+    swap_long_pips_per_day: "-0.65"
+    swap_short_pips_per_day: "0.20"
+    enabled: true
+
+  - symbol: GBP/USD
+    base: GBP
+    quote: USD
+    pip_size: "0.0001"
+    lot_step: "1000"
+    contract_size: "100000"
+    default_spread_pips: "1.1"
+    max_spread_pips: "3.0"
+    commission_per_lot_usd: "7.0"
+    swap_long_pips_per_day: "-0.30"
+    swap_short_pips_per_day: "-0.20"
+    enabled: true
+
+  - symbol: USD/JPY
+    base: USD
+    quote: JPY
+    pip_size: "0.01"
+    lot_step: "1000"
+    contract_size: "100000"
+    default_spread_pips: "0.9"
+    max_spread_pips: "2.5"
+    commission_per_lot_usd: "7.0"
+    swap_long_pips_per_day: "1.10"
+    swap_short_pips_per_day: "-1.95"
+    enabled: true
+
+  - symbol: USD/CHF
+    base: USD
+    quote: CHF
+    pip_size: "0.0001"
+    lot_step: "1000"
+    contract_size: "100000"
+    default_spread_pips: "1.2"
+    max_spread_pips: "3.0"
+    commission_per_lot_usd: "7.0"
+    swap_long_pips_per_day: "0.75"
+    swap_short_pips_per_day: "-1.40"
+    enabled: true
+
+  - symbol: AUD/USD
+    base: AUD
+    quote: USD
+    pip_size: "0.0001"
+    lot_step: "1000"
+    contract_size: "100000"
+    default_spread_pips: "1.0"
+    max_spread_pips: "2.8"
+    commission_per_lot_usd: "7.0"
+    swap_long_pips_per_day: "-0.25"
+    swap_short_pips_per_day: "-0.10"
+    enabled: true
+
+  - symbol: USD/CAD
+    base: USD
+    quote: CAD
+    pip_size: "0.0001"
+    lot_step: "1000"
+    contract_size: "100000"
+    default_spread_pips: "1.2"
+    max_spread_pips: "3.0"
+    commission_per_lot_usd: "7.0"
+    swap_long_pips_per_day: "0.15"
+    swap_short_pips_per_day: "-0.55"
+    enabled: true
+
+  - symbol: NZD/USD
+    base: NZD
+    quote: USD
+    pip_size: "0.0001"
+    lot_step: "1000"
+    contract_size: "100000"
+    default_spread_pips: "1.3"
+    max_spread_pips: "3.2"
+    commission_per_lot_usd: "7.0"
+    swap_long_pips_per_day: "-0.15"
+    swap_short_pips_per_day: "-0.25"
+    enabled: true

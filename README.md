@@ -1,0 +1,44 @@
+# Multi-Agent Forex Trading Platform
+
+Event-driven microservices platform coordinating five specialized AI agents with a deterministic risk engine and multi-broker execution layer.
+
+See the approved design specification in [`docs/final_system_design.md`](docs/final_system_design.md).
+
+## Agents
+1. **Market Analyst** — regime, volatility, liquidity/spread quality, S/R, inter-market bias
+2. **Trend Analyst** — multi-timeframe alignment (`D1`/`H4`/`H1`), trade setups & invalidation levels
+3. **Forex News Analyst** — macro bias, headline sentiment, central-bank tone, calendar context
+4. **Portfolio Manager** — cross-agent synthesis, correlation awareness, trade & position proposals
+5. **Performance Analyst** — daily digests, weekly deep reviews, attribution, calibration, backtested `ImprovementProposal` generation (human-approved promotion only)
+
+**Non-LLM control plane:** Deterministic Risk Engine (hard ceilings, sizing, correlation caps, drawdown halts, news blackout, spread filter) + Execution Engine (`BrokerAdapter` for Paper, cTrader, IBKR, and isolated MT5 Windows/Wine bridge).
+
+## Phase Status
+- [x] Design & architecture locked and approved
+- [x] **Phase 0: Foundation** — monorepo, Docker Compose, configs, `forex_core` contracts/events/DB/broker protocol, service skeletons, tests
+- [ ] Phase 1: Data ingestion, indicators & calendar blackout engine
+- [ ] Phase 2: Deterministic risk gate & Paper Simulator
+- [ ] Phase 3: Multi-provider LLM gateway & all 5 agents
+- [ ] Phase 4: FastAPI REST/WS, Telegram Bot & React Web Dashboard
+- [ ] Phase 5: Historical replay & baseline benchmark
+- [ ] Phase 6: Live broker drivers (`cTrader` → `IBKR` → `MT5 Bridge`)
+
+## Quick Start (Phase 0)
+```bash
+cp .env.example .env
+uv sync --extra dev
+make check          # ruff lint/format + mypy + pytest
+make infra          # starts TimescaleDB (Postgres 16) + Redis 7
+make migrate        # applies Alembic migrations
+```
+
+Full stack (when ready to run containers):
+```bash
+docker compose --profile services up -d --build
+```
+Optional Prometheus + Grafana observability:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability up -d
+```
+
+> **Note:** All internal timestamps are strictly **UTC**. Display timezone defaults to `Africa/Lagos` (WAT) and is configurable via `DISPLAY_TIMEZONE`.

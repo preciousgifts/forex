@@ -1,0 +1,32 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+htmlcov/
+.coverage
+
+# Node / Web Dashboard
+apps/web_dashboard/node_modules/
+apps/web_dashboard/dist/
+
+# Logs & local data
+*.log
+data/
+pgdata/
+redisdata/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
