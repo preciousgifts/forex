@@ -16,6 +16,7 @@ dependencies = [
     "httpx>=0.28,<1.0",
     "prometheus-client>=0.21,<1.0",
     "structlog>=24.4,<25.0",
+    "pyjwt>=2.9,<3.0",
 ]
 
 [project.optional-dependencies]

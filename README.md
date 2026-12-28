@@ -19,9 +19,9 @@ See the approved design specification in [`docs/final_system_design.md`](docs/fi
 - [x] **Phase 1: Data, indicators & news blackout** — pure deterministic indicator engine, `market-data-svc`, `news-calendar-svc`, calendar blackout state machine
 - [x] **Phase 2: Risk gate & Paper execution** — exact `Decimal` sizing, correlation caps, 11-rule `DeterministicRiskEngine`, realistic `PaperSimulatorAdapter`, `portfolio-risk-svc`, `execution-svc`, reconciliation & kill-switch
 - [x] **Phase 3: Multi-provider LLM & all 5 agents** — Gemini/OpenAI/Anthropic/compat router with repair & fallback, versioned prompts, `cycle-orchestrator-svc`, `agent-analysts-svc`, `PortfolioManagerAgent`, `performance-analyst-svc` + quant metrics
-- [ ] Phase 4: FastAPI REST/WS, Telegram Bot & React Web Dashboard
-- [ ] Phase 5: Historical replay & baseline benchmark
-- [ ] Phase 6: Live broker drivers (`cTrader` → `IBKR` → `MT5 Bridge`)
+- [x] **Phase 4: Interfaces** — `api-gateway-svc` (REST/WS + JWT RBAC), `telegram-bot-svc` (allowlisted commands, inline approvals, 2-step `/kill`), React + Vite + Tailwind + Lightweight Charts Web Dashboard
+- [x] **Phase 5: Historical replay & benchmark** — `HistoricalReplayEngine`, `EmaTrendBaselineStrategy` benchmark, `compare_vs_baseline`, PA proposal replay sandbox
+- [x] **Phase 6: Live broker drivers** — `CTraderAdapter` (Priority 1), `IBKRAdapter` (Priority 2), `MT5BridgeAdapter` + isolated `bridges/mt5_windows_bridge/app.py` (Priority 3), `create_broker_adapter` factory
 
 ## Quick Start (Phase 0)
 ```bash
