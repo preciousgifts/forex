@@ -10,6 +10,15 @@ export interface Account {
   updated_at: string;
 }
 
+export interface EquityPoint {
+  ts: string;
+  account_id: string;
+  balance: string;
+  equity: string;
+  margin_used: string;
+  drawdown_pct: string;
+}
+
 export interface Position {
   position_id: string;
   account_id: string;
@@ -34,6 +43,33 @@ export interface CandlePoint {
   close: number;
   volume: number;
   spread_pips: number;
+}
+
+export interface NewsEvent {
+  event_uid: string;
+  currency: string;
+  title: string;
+  impact: string;
+  scheduled_at: string;
+  actual: string | null;
+  forecast: string | null;
+  previous: string | null;
+}
+
+export interface BlackoutItem {
+  currency: string;
+  status: string;
+  minutes_to_next_event: number | null;
+  next_event_title: string | null;
+}
+
+export interface PendingApproval {
+  id: string;
+  kind: string;
+  ref_id: string;
+  status: string;
+  requested_at: string;
+  expires_at: string;
 }
 
 export interface CycleSummary {
@@ -103,6 +139,16 @@ export interface ImprovementProposal {
   status: string;
   reviewed_by: string | null;
   promoted_version: string | null;
+}
+
+export interface ReplaySummary {
+  strategy_name: string;
+  bars_processed: number;
+  signals_generated: number;
+  orders_filled: number;
+  rejected_signals: number;
+  metrics: Record<string, number>;
+  equity_curve: Array<{ ts: string; equity: string }>;
 }
 
 export interface ConfigVersion {

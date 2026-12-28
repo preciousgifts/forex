@@ -467,12 +467,13 @@ rounded down to the broker's exact `lot_step` and clamped by `max_leverage` and 
   - Semi-auto trade approvals (`Approve` / `Reject` with auto-expiry timer)
   - Performance Analyst `ImprovementProposal` reviews (`View Diff` / `Approve` / `Reject`)
 
-### Web Dashboard Views (`web-dashboard`)
-1. **Overview:** Account equity/balance, daily/weekly drawdown gauges vs. limits, open positions, active currency exposure heatmap (`USD`, `EUR`, `GBP`, `JPY`, `CHF`, `AUD`, `CAD`, `NZD`), news blackout banner, kill-switch button.
+### Web Dashboard Views (`web-dashboard` — Standalone Vite / Vercel / Netlify SPA)
+- Configured via `VITE_API_BASE_URL` and `VITE_WS_URL` (with `vite.config.ts` local proxy + `vercel.json` SPA rewrites) and JWT login backed by DB-seeded `admin` user on `api-gateway-svc` startup.
+1. **Overview:** Account equity/balance, **equity curve area chart**, **daily/weekly drawdown gauges** vs. limits, open positions, active currency exposure heatmap (`USD`, `EUR`, `GBP`, `JPY`, `CHF`, `AUD`, `CAD`, `NZD`), **pending semi-auto trade approval queue**, **news blackout & economic calendar table**, and kill-switch button.
 2. **Chart & Signals:** TradingView Lightweight Charts candlestick view (`H1`/`H4`/`D1`) overlaid with entry/SL/TP levels, past fills, and regime shading.
-3. **Cycle Inspector:** Filterable timeline of every `run_id` showing raw inputs, Market/Trend/News outputs side-by-side, PM rationale + dissent notes, Risk Engine rule-by-rule checklist, and final fill/outcome.
-4. **Performance Lab:** Daily/Weekly review reports, R-multiple histogram, profit factor, attribution charts (pair/session/regime), agent conviction calibration curve, missed-opportunity audit, and `ImprovementProposal` diff + backtest comparison + Approve/Reject controls.
-5. **Config & Operations:** Versioned risk settings editor (validated against hard ceilings), LLM routing & cost tracker, broker adapter connection/reconciliation status, DLQ viewer/replay, audit log.
+3. **Cycle Inspector:** Filterable timeline of every `run_id` showing raw inputs, Market/Trend/News outputs side-by-side, PM rationale + dissent notes, Risk Engine rule-by-rule checklist, and **Manual Trigger Cycle** control.
+4. **Performance Lab:** Daily/Weekly review reports, R-multiple histogram, profit factor, attribution charts, **Run Replay/Backtest** trigger (`POST /api/v1/replay/run`), and `ImprovementProposal` diff + Approve/Reject controls.
+5. **Config & Operations:** **Live Risk Config parameter editor** (validated against `RiskHardCeilings` to create a new active version), version history & rollback, pause/resume controls.
 
 ---
 

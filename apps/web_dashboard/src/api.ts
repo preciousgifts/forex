@@ -1,4 +1,12 @@
-const API_BASE = "/api/v1";
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+
+export function getWebSocketUrl(): string {
+  if (import.meta.env.VITE_WS_URL) {
+    return import.meta.env.VITE_WS_URL;
+  }
+  const proto = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${window.location.host}/ws/live`;
+}
 
 export class ApiClient {
   private token: string | null = localStorage.getItem("forex_access_token");
@@ -45,6 +53,12 @@ export class ApiClient {
     return this.request<import("./types").Account[]>("/accounts");
   }
 
+  equityCurve(accountId: string) {
+    return this.request<import("./types").EquityPoint[]>(
+      `/accounts/${encodeURIComponent(accountId)}/equity-curve`
+    );
+  }
+
   positions(status?: string) {
     const qs = status ? `?status=${encodeURIComponent(status)}` : "";
     return this.request<import("./types").Position[]>(`/positions${qs}`);
@@ -56,12 +70,45 @@ export class ApiClient {
     );
   }
 
+  newsEvents() {
+    return this.request<import("./types").NewsEvent[]>("/news/events");
+  }
+
+  newsBlackouts() {
+    return this.request<import("./types").BlackoutItem[]>("/news/blackouts");
+  }
+
+  pendingApprovals() {
+    return this.request<import("./types").PendingApproval[]>("/approvals/pending");
+  }
+
+  resolveApproval(id: string, approved: boolean) {
+    return this.request<unknown>(`/approvals/${encodeURIComponent(id)}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ approved })
+    });
+  }
+
   cycles() {
     return this.request<import("./types").CycleSummary[]>("/cycles");
   }
 
   cycleDetail(runId: string) {
     return this.request<import("./types").CycleDetail>(`/cycles/${encodeURIComponent(runId)}`);
+  }
+
+  triggerCycle(pair: string, timeframe: string) {
+    return this.request<{ status: string; run_id: string }>("/cycles/trigger", {
+      method: "POST",
+      body: JSON.stringify({ pair, timeframe })
+    });
+  }
+
+  runReplay(pair: string, timeframe: string) {
+    return this.request<import("./types").ReplaySummary>("/replay/run", {
+      method: "POST",
+      body: JSON.stringify({ pair, timeframe })
+    });
   }
 
   reviews() {
@@ -90,6 +137,13 @@ export class ApiClient {
 
   configVersions() {
     return this.request<import("./types").ConfigVersion[]>("/config/versions");
+  }
+
+  updateRiskConfig(params: Record<string, unknown>) {
+    return this.request<import("./types").ConfigVersion>("/config/risk", {
+      method: "PUT",
+      body: JSON.stringify(params)
+    });
   }
 
   rollbackConfig(versionId: string) {

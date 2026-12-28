@@ -90,6 +90,36 @@ def test_api_gateway_jwt_rbac_proposal_promotion_and_kill_switch() -> None:
             client.get("/api/v1/config/active", headers=a_headers).json()["version_id"] == "v1.0.0"
         )
 
+        # Live Risk Config Editor: rejects hard-ceiling violation (422), accepts safe update
+        bad_risk = client.put(
+            "/api/v1/config/risk",
+            headers=a_headers,
+            json={"risk_per_trade_pct": "5.0"},
+        )
+        assert bad_risk.status_code == 422
+
+        ok_risk = client.put(
+            "/api/v1/config/risk",
+            headers=a_headers,
+            json={"risk_per_trade_pct": "0.75"},
+        )
+        assert ok_risk.status_code == 200
+        assert ok_risk.json()["risk_params"]["risk_per_trade_pct"] == "0.75"
+
+        # News blackouts across 8 currencies
+        blk = client.get("/api/v1/news/blackouts", headers=a_headers)
+        assert blk.status_code == 200
+        assert len(blk.json()) == 8
+
+        # On-demand Replay Benchmark
+        rep = client.post(
+            "/api/v1/replay/run",
+            headers=a_headers,
+            json={"pair": "EUR/USD", "timeframe": "H4"},
+        )
+        assert rep.status_code == 200
+        assert rep.json()["bars_processed"] == 160
+
         # Kill-switch requires confirmation header
         bad_kill = client.post(
             "/api/v1/system/kill-switch",

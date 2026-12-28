@@ -251,6 +251,42 @@ async def news_events(
     return await store.list_news_events(limit=limit)
 
 
+@app.get("/api/v1/news/blackouts")
+async def news_blackouts(
+    _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    store: Annotated[GatewayStore, Depends(get_store)],
+    cfg: Annotated[Settings, Depends(get_settings)],
+) -> list[dict[str, Any]]:
+    from forex_core.contracts.market import EconomicEvent
+    from forex_core.news import evaluate_blackout_status
+
+    raw_events = await store.list_news_events(limit=200)
+    events = [EconomicEvent.model_validate(e) for e in raw_events]
+    risk_cfg = load_risk_config(cfg.config_dir)
+    now = datetime.now(UTC)
+    currencies = ["USD", "EUR", "GBP", "JPY", "CHF", "AUD", "CAD", "NZD"]
+    out: list[dict[str, Any]] = []
+    for ccy in currencies:
+        state = evaluate_blackout_status(
+            events=events,
+            currencies=(ccy,),
+            as_of=now,
+            before_min=risk_cfg.news_blackout_before_min,
+            after_min=risk_cfg.news_blackout_after_min,
+        )
+        out.append(
+            {
+                "currency": ccy,
+                "status": state.status.value,
+                "minutes_to_next_event": state.minutes_to_next_event,
+                "next_event_title": (
+                    state.next_high_impact_event.title if state.next_high_impact_event else None
+                ),
+            }
+        )
+    return out
+
+
 @app.get("/api/v1/cycles")
 async def list_cycles(
     _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
@@ -393,6 +429,60 @@ async def config_versions(
     store: Annotated[GatewayStore, Depends(get_store)],
 ) -> list[dict[str, Any]]:
     return await store.list_config_versions()
+
+
+@app.put("/api/v1/config/risk")
+async def update_risk_config(
+    body: dict[str, Any],
+    user: Annotated[AuthenticatedUser, Depends(require_admin)],
+    store: Annotated[GatewayStore, Depends(get_store)],
+) -> dict[str, Any]:
+    from pydantic import ValidationError
+
+    try:
+        res = await store.update_risk_config(body, user.username)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    await ws_hub.broadcast({"type": "config.updated", "data": res})
+    return res
+
+
+@app.post("/api/v1/replay/run")
+async def run_replay(
+    body: TriggerCycleRequest,
+    user: Annotated[AuthenticatedUser, Depends(require_admin)],
+    cfg: Annotated[Settings, Depends(get_settings)],
+    store: Annotated[GatewayStore, Depends(get_store)],
+) -> dict[str, Any]:
+    from forex_core.contracts.enums import Timeframe
+    from forex_core.replay import EmaTrendBaselineStrategy, HistoricalReplayEngine
+    from services.market_data_svc.providers import SyntheticFeedProvider
+
+    pairs_cfg = load_pairs_config(cfg.config_dir)
+    specs = {p.symbol: p for p in pairs_cfg.pairs}
+    if body.pair not in specs:
+        raise HTTPException(status_code=404, detail=f"Unknown pair: {body.pair}")
+    tf = Timeframe(body.timeframe)
+    candles = await SyntheticFeedProvider(seed=42).fetch_candles(specs[body.pair], tf, limit=160)
+    risk_cfg = load_risk_config(cfg.config_dir)
+    report = await HistoricalReplayEngine(specs, risk_cfg).run(
+        candles_by_pair={body.pair: candles},
+        strategy=EmaTrendBaselineStrategy(),
+        strategy_name="ema_20_50_baseline",
+    )
+    await store.record_audit(user.username, "replay.run", body.pair, report.metrics)
+    return {
+        "strategy_name": report.strategy_name,
+        "bars_processed": report.bars_processed,
+        "signals_generated": report.signals_generated,
+        "orders_filled": report.orders_filled,
+        "rejected_signals": report.rejected_signals,
+        "metrics": report.metrics,
+        "equity_curve": report.equity_curve[-60:],
+    }
 
 
 @app.post("/api/v1/config/rollback/{version_id}")

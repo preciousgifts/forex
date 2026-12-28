@@ -59,6 +59,9 @@ class GatewayStore(Protocol):
     ) -> dict[str, Any] | None: ...
     async def get_active_config(self) -> dict[str, Any]: ...
     async def list_config_versions(self) -> list[dict[str, Any]]: ...
+    async def update_risk_config(
+        self, risk_params: dict[str, Any], actor: str
+    ) -> dict[str, Any]: ...
     async def rollback_config(self, version_id: str, actor: str) -> dict[str, Any] | None: ...
     async def set_system_halted(self, halted: bool, reason: str, actor: str) -> dict[str, Any]: ...
     async def record_audit(
@@ -241,6 +244,33 @@ class InMemoryGatewayStore:
 
     async def list_config_versions(self) -> list[dict[str, Any]]:
         return list(reversed(self.config_versions))
+
+    async def update_risk_config(self, risk_params: dict[str, Any], actor: str) -> dict[str, Any]:
+        from forex_core.contracts.risk_config import RiskConfig
+
+        active = await self.get_active_config()
+        merged = dict(active["risk_params"])
+        merged.update(risk_params)
+        new_ver = f"v1.0.{len(self.config_versions)}"
+        merged["version"] = new_ver
+        validated = RiskConfig.model_validate(merged)
+
+        now = datetime.now(UTC)
+        for cv in self.config_versions:
+            if cv["status"] == "active":
+                cv["status"] = "superseded"
+        new_entry: dict[str, Any] = {
+            "version_id": new_ver,
+            "scope": "risk_config",
+            "risk_params": validated.model_dump(mode="json"),
+            "status": "active",
+            "approved_by": actor,
+            "promoted_at": now.isoformat(),
+            "created_at": now.isoformat(),
+        }
+        self.config_versions.append(new_entry)
+        await self.record_audit(actor, "config.update_risk", new_ver, {})
+        return new_entry
 
     async def rollback_config(self, version_id: str, actor: str) -> dict[str, Any] | None:
         target = next((cv for cv in self.config_versions if cv["version_id"] == version_id), None)
@@ -754,6 +784,66 @@ class PostgresGatewayStore:
                 }
                 for r in rows
             ]
+
+    async def seed_default_admin(self, username: str, password: str) -> None:
+        async with self._sf() as session:
+            existing = (
+                await session.execute(select(UserModel).where(UserModel.username == username))
+            ).scalar_one_or_none()
+            if existing is None:
+                session.add(
+                    UserModel(
+                        username=username,
+                        password_hash=hash_password(password),
+                        role="admin",
+                        active=True,
+                    )
+                )
+                await session.commit()
+
+    async def update_risk_config(self, risk_params: dict[str, Any], actor: str) -> dict[str, Any]:
+        from forex_core.contracts.risk_config import RiskConfig
+
+        active = await self.get_active_config()
+        merged = dict(active["risk_params"])
+        merged.update(risk_params)
+        versions = await self.list_config_versions()
+        new_ver = f"v1.0.{len(versions) + 1}"
+        merged["version"] = new_ver
+        validated = RiskConfig.model_validate(merged)
+
+        now = datetime.now(UTC)
+        async with self._sf() as session:
+            rows = (await session.execute(select(ConfigVersionModel))).scalars().all()
+            for r in rows:
+                if r.status == "active":
+                    r.status = "superseded"
+            session.add(
+                ConfigVersionModel(
+                    version_id=new_ver,
+                    scope="risk_config",
+                    risk_params=validated.model_dump(mode="json"),
+                    status="active",
+                    approved_by=actor,
+                    promoted_at=now,
+                )
+            )
+            session.add(
+                AuditLogModel(
+                    actor=actor,
+                    action="config.update_risk",
+                    target=new_ver,
+                    details={},
+                )
+            )
+            await session.commit()
+        return {
+            "version_id": new_ver,
+            "scope": "risk_config",
+            "risk_params": validated.model_dump(mode="json"),
+            "status": "active",
+            "approved_by": actor,
+        }
 
     async def rollback_config(self, version_id: str, actor: str) -> dict[str, Any] | None:
         async with self._sf() as session:
